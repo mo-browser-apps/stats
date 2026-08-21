@@ -16,12 +16,12 @@
       "macOS": {
         "icon": "assets/app.icns",
         "bundleID": "com.teamdev.MoStats",
-        "codesignIdentity": "${MACOS_CODESIGN_IDENTITY}",
-        "codesignKeychain": "${KEYCHAIN_PATH}",
+        "codesignIdentity": "${MAC_CODESIGN_IDENTITY}",
+        "codesignKeychain": "${MAC_KEYCHAIN_PATH}",
         "codesignEntitlements": "assets/entitlements.plist",
-        "teamID": "${MACOS_TEAM_ID}",
-        "appleID": "${MACOS_APPLE_ID}",
-        "password": "${MACOS_APPLE_PASSWORD}",
+        "teamID": "${MAC_TEAM_ID}",
+        "appleID": "${MAC_APPLE_ID}",
+        "password": "${MAC_APPLE_PASSWORD}",
         "installer": {
           "dmg": {
             "name": "",
