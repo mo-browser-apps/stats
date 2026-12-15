@@ -9,7 +9,9 @@
     "author": "TeamDev",
     "copyright": "Copyright © 2026 TeamDev",
     "description": "Compact macOS system resources monitor and process explorer.",
-    "locales": ["en-US"],
+    "locales": [
+      "en-US"
+    ],
     "trustedOrigins": [],
     "schemes": [],
     "bundle": {
