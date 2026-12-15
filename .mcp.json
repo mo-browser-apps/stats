@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "drover": {
+      "type": "http",
+      "url": "https://mcp-592769762034.europe-west1.run.app/mcp"
+    }
+  }
+}
