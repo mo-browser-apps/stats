@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import process from "node:process";
 
-// The service imports `app`/`desktop` from the MoBrowser runtime. Mock them so
+// The service imports `app`/`workspace` from the MoBrowser runtime. Mock them so
 // reveal and the Force Quit confirmation are observable and side-effect free.
 const h = vi.hoisted(() => ({
   showPath: vi.fn(),
@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@mobrowser/api", () => ({
   app: { showMessageDialog: h.showMessageDialog },
-  desktop: { showPath: h.showPath },
+  workspace: { showPath: h.showPath },
 }));
 
 import {
@@ -176,7 +176,7 @@ describe("ProcessActionService.getActionStates", () => {
 });
 
 describe("ProcessActionService.runAction", () => {
-  it("reveals a target's executable via desktop.showPath", async () => {
+  it("reveals a target's executable via workspace.showPath", async () => {
     const path = "/Applications/App.app/Contents/MacOS/App";
     const row = makeRow({ pid: SOME_PID, startedAtUnixMs: 1, commandName: "App", executablePath: path });
     const service = new ProcessActionService(() => makeSnapshot([row]), () => null);

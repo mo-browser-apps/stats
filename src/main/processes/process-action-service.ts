@@ -1,5 +1,5 @@
 import process from "node:process";
-import { app, desktop } from "@mobrowser/api";
+import { app, workspace } from "@mobrowser/api";
 import type { BrowserWindow } from "@mobrowser/api";
 import {
   ActionDisabledReason,
@@ -279,7 +279,7 @@ export class ProcessActionService {
       return { outcome: Outcome.OUTCOME_NOT_ALLOWED, affectedCount: 0 };
     }
     try {
-      desktop.showPath(path);
+      workspace.showPath(path);
       return { outcome: Outcome.OUTCOME_SUCCEEDED, affectedCount: 1 };
     } catch {
       // No diagnostic is logged - the path is sensitive.

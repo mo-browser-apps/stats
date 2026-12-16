@@ -41,16 +41,6 @@ function defineMainConfig(buildTimeDefines: Record<string, string>): UserConfig 
         formats: ["es"],
         fileName: () => "index.js",
       },
-      rollupOptions: {
-        external: [
-          "mobrowser",
-          "import-in-the-middle",
-          "module-details-from-path",
-          "require-in-the-middle",
-          // Externalize all Node.js built-in modules
-          /^node:.*/,
-        ],
-      },
     },
     resolve: {
       conditions: ["node"],

@@ -52,13 +52,8 @@ if(APPLE)
     target_compile_options(mobrowser_lib PRIVATE -Wall -Wextra)
 endif()
 
-target_include_directories(mobrowser_lib PUBLIC
-        ${PROJECT_SOURCE_DIR}/src/native
-        ${PROJECT_SOURCE_DIR}/src/native/gen
-        ${MOBROWSER_SDK_NATIVE_DIR}/include
-        ${protobuf_SOURCE_DIR}/src
-        ${protobuf_SOURCE_DIR}/third_party/utf8_range
-        ${absl_SOURCE_DIR})
+mobrowser_configure_app_lib(mobrowser_lib)
+target_include_directories(mobrowser_lib PUBLIC ${PROJECT_SOURCE_DIR}/src/native)
 
 # Framework links: IOKit + CoreFoundation for the CPU-temperature probe (AppleSMC
 # core keys plus the HID CPU-core sensors), and AppKit for the NSWorkspace
