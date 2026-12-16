@@ -1,5 +1,5 @@
 import process from "node:process";
-import { app, clipboard, desktop, ipc } from "@mobrowser/api";
+import { app, clipboard, ipc, workspace } from "@mobrowser/api";
 import { ApplicationWindow } from "./application-window";
 import { TrayController } from "./tray-controller";
 import { buildApplicationMenu } from "./application-menu";
@@ -99,7 +99,7 @@ export class Application {
         ],
       });
       if (result.button.type === "secondary") {
-        desktop.openUrl(REPOSITORY_URL);
+        workspace.openUrl(REPOSITORY_URL);
       }
     } catch {
       // The menu action floats this promise; a dialog failure must not become
