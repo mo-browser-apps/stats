@@ -1,12 +1,17 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Pin } from "lucide-react";
 
+import { CrashDialog } from "@/components/feedback/crash-dialog";
+import { FeedbackDialog } from "@/components/feedback/feedback-dialog";
 import { MetricsOverview } from "@/components/metrics/metrics-overview";
 import { ProcessExplorerView } from "@/components/processes/process-explorer-view";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmented-control";
 import { appGateway } from "@/gateway/app-gateway";
+import { crashReportGateway } from "@/gateway/crash-report-gateway";
+import { feedbackGateway } from "@/gateway/feedback-gateway";
 import { ActiveView } from "@/gen/app";
+import type { PendingCrashResponse } from "@/gen/crash_reports";
 import { cn } from "@/lib/utils";
 
 /** The two top-level views in the single window. */
@@ -23,17 +28,25 @@ const ACTIVE_VIEW_BY_VIEW: Record<AppView, ActiveView> = {
 };
 
 /**
- * Renderer composition root: the title-bar view switch (Stats vs Processes)
- * and the pin toggle. Reports the active view to main, which gates per-view
+ * Renderer composition root: the title-bar view switch (Stats vs Processes),
+ * the pin toggle, and the feedback and crash report dialogs. Reports the active view to main, which gates per-view
  * background work; each view owns its own data lifecycle while mounted.
  */
 function App() {
   const isMac = navigator.userAgent.includes("Mac");
   const [view, setView] = useState<AppView>("stats");
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [crash, setCrash] = useState<PendingCrashResponse | null>(null);
 
   useEffect(() => {
     appGateway.setActiveView(ACTIVE_VIEW_BY_VIEW[view]).catch(() => undefined);
   }, [view]);
+
+  useEffect(() => feedbackGateway.onOpen(() => setFeedbackOpen(true)), []);
+
+  useEffect(() => {
+    crashReportGateway.pending().then(setCrash).catch(() => undefined);
+  }, []);
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
@@ -54,6 +67,9 @@ function App() {
           <ProcessExplorerView active={view === "processes"} />
         </ViewPane>
       </main>
+
+      {crash ? <CrashDialog crash={crash} onClose={() => setCrash(null)} /> : null}
+      {feedbackOpen ? <FeedbackDialog onClose={() => setFeedbackOpen(false)} /> : null}
     </div>
   );
 }

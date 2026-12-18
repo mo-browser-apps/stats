@@ -8,6 +8,10 @@ import { ProcessExplorerService } from "./processes/process-explorer-service";
 import { ActiveView, CopyTextRequest, SetActiveViewRequest, SetAlwaysOnTopRequest } from "./gen/app";
 import { AppServiceDescriptor } from "./gen/ipc_service";
 import { DISPLAY_NAME } from "./branding";
+import { CrashReportServiceDescriptor } from "./gen/ipc_service";
+import { declineCrash, pendingCrash, sendCrash } from "./crash-reports";
+import { openFeedback, registerFeedbackService } from "./feedback";
+import { checkForUpdates } from "./updates";
 
 /** Opened from the About dialog's button. */
 const REPOSITORY_URL = "https://github.com/mo-browser-apps/stats";
@@ -48,9 +52,11 @@ export class Application {
     app.setTheme("dark");
 
     // Quit routes through quit() so it disposes services like the tray Quit.
-    app.setMenu(buildApplicationMenu(() => this.showAbout(), () => this.quit()));
+    app.setMenu(buildApplicationMenu(() => this.showAbout(), () => this.openFeedback(), () => this.quit()));
 
     this.registerAppService();
+    registerFeedbackService(() => this.window.instance);
+    this.registerCrashReportService();
 
     // macOS: reopen on activation (Dock click / Cmd+Tab) after a hide or close.
     app.on("activated", () => {
@@ -68,6 +74,8 @@ export class Application {
     // Showing normally emits the visibility change; sync explicitly too so
     // startup never depends on event ordering.
     this.handleWindowVisibilityChange();
+
+    void checkForUpdates(this.window.instance);
   }
 
   /**
@@ -107,6 +115,12 @@ export class Application {
     }
   }
 
+  /** Brings the window forward and opens its feedback form. */
+  private openFeedback(): void {
+    this.window.show();
+    openFeedback();
+  }
+
   private handleWindowVisibilityChange(): void {
     this.tray.refresh();
     this.updateServiceActivation();
@@ -128,12 +142,6 @@ export class Application {
   private registerAppService(): void {
     const window = this.window;
     ipc.registerService(AppServiceDescriptor, {
-      async GetApplicationMetadata() {
-        return {
-          name: app.name,
-          version: app.version,
-        };
-      },
       async SetAlwaysOnTop(request: SetAlwaysOnTopRequest) {
         window.setAlwaysOnTop(request.alwaysOnTop);
         return {};
@@ -147,6 +155,32 @@ export class Application {
         // The sandboxed renderer cannot reach the clipboard. The text may be a
         // sensitive command line; it is never logged or persisted.
         clipboard.write("text/plain", request.text);
+        return {};
+      },
+    });
+  }
+
+  /** The crash dialog's IPC: the crash of an earlier launch and the user's answer. */
+  private registerCrashReportService(): void {
+    ipc.registerService(CrashReportServiceDescriptor, {
+      async Pending() {
+        const crash = pendingCrash();
+        return crash
+          ? { found: true, reportJson: JSON.stringify(crash.report, null, 2), hasLog: crash.hasLog, hasDump: crash.hasDump }
+          : { found: false, reportJson: "", hasLog: false, hasDump: false };
+      },
+      async Send(request) {
+        const comment = request.comment.trim().slice(0, 1000);
+        const result = await sendCrash({
+          comment: comment || undefined,
+          email: request.email.trim() || undefined,
+          includeLog: request.includeLog,
+          includeDump: request.includeDump,
+        });
+        return { result };
+      },
+      async Decline() {
+        declineCrash();
         return {};
       },
     });

@@ -12,6 +12,8 @@ https://github.com/user-attachments/assets/5c2ef538-3f27-4711-8f60-ac12e7706483
 - **Process explorer.** A searchable list that groups an app with its helpers.
 - **Process detail.** Command line, executable path, start time, user, threads, hierarchy, and CPU/memory totals.
 - **Process actions.** Reveal in Finder, Quit, and Force Quit.
+- **Updates.** Checks for a new version at launch and from the app menu.
+- **Feedback.** **Help ▸ Send Feedback…** sends messages to Drover. After a crash, the next launch offers to send a crash report to Drover.
 
 ## Requirements
 
@@ -38,9 +40,6 @@ npm run build
 
 Builds a macOS app and `.dmg`. Signing and notarization need Apple credentials from the environment; without them the
 build still produces an unsigned `.dmg`.
-
-Production Sentry telemetry is included only when `SENTRY_DSN` is set during the build.
-Release builds read it from the `SENTRY_DSN` GitHub Actions secret.
 
 ## Project layout
 
