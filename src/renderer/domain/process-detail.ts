@@ -104,6 +104,8 @@ export interface ProcessDetail {
   /** Which metric {@link total} reflects, for the "Total CPU"/"Total Memory" label. */
   totalSort: SortMode;
   memberCount: number;
+  /** Members whose active metric macOS will not let us read, so {@link total} leaves them out. */
+  unreadableCount: number;
   /**
    * All member rows for the Members section (representative first, then ranked
    * by the active metric). Empty for a single-process detail.
@@ -313,13 +315,14 @@ export function buildProcessDetail(group: ProcessGroup, sort: SortMode, icons: I
     startedAtUnixMs,
     path: detailString(statics?.executablePath),
     commandLine: detailCommandLine(representative),
-    threadCount: sumGroup(group.members, rowThreadCount, (value) => Math.round(value).toString()),
+    threadCount: sumGroup(group.members, rowThreadCount, (value) => Math.round(value).toLocaleString()),
     cpuTime: sumGroup(group.members, rowCpuTime, formatCpuTime),
     user: system ? groupUser(group.members) : detailUser(representative),
     total: sumGroup(group.members, read, (value) => formatDetailMetric(value, sort)),
     totalValue: sumGroupValue(group.members, read),
     totalSort: sort,
     memberCount: group.memberCount,
+    unreadableCount: group.members.filter((row) => cellState(read(row)) === "unavailable").length,
     members,
     notResponding: group.notResponding,
   };

@@ -392,6 +392,19 @@ describe("ProcessSnapshotService", () => {
     });
   });
 
+  it("reports a denied CPU counter as denied, not pending", async () => {
+    const service = makeService();
+
+    await collectByActivation(service, response([
+      record({ pid: 88, startedAtUnixMs: 1_000, cpuStatus: DENIED }),
+    ]));
+
+    expect(service.getSnapshot().processes[0].cpu).toEqual({
+      status: FieldStatus.FIELD_STATUS_PERMISSION_DENIED,
+      usagePercent: 0,
+    });
+  });
+
   it("reports UNKNOWN when a same-key cumulative counter goes backwards", async () => {
     const service = makeService();
 

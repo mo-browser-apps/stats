@@ -47,12 +47,12 @@ export function NetworkRow({ snapshot }: { snapshot: MetricsSnapshot | null }) {
         <div className="relative h-20 flex-1">
           <NetworkGraph history={history} scrubIndex={scrubIndex} onScrub={setScrubIndex} />
           {scrubbed && scrubPercent !== null ? (
-            <MeterTooltip leftPercent={scrubPercent} clampPercent={25} className="-top-1">
+            <MeterTooltip leftPercent={scrubPercent} clampPercent={34} className="-top-1">
               <RatePair sample={scrubbed} />
             </MeterTooltip>
           ) : null}
         </div>
-        <div className="flex w-20 shrink-0 flex-col">
+        <div className="flex w-24 shrink-0 flex-col">
           <Rate prefix="↓" prefixClassName="text-net-down" bytesPerSec={shown?.rxBytesPerSec} />
           <Rate prefix="↑" prefixClassName="text-net-up" bytesPerSec={shown?.txBytesPerSec} />
         </div>
@@ -61,7 +61,7 @@ export function NetworkRow({ snapshot }: { snapshot: MetricsSnapshot | null }) {
   );
 }
 
-/** One direction's rate, right-aligned and vertically centered on its lane. */
+/** One direction's rate: arrows share a left edge, values right-aligned, centered on its lane. */
 function Rate({
   prefix,
   prefixClassName,
@@ -73,7 +73,7 @@ function Rate({
 }) {
   const parts = bytesPerSec !== undefined ? formatRateParts(bytesPerSec) : null;
   return (
-    <span className="flex flex-1 items-center justify-end gap-1.5">
+    <span className="flex flex-1 items-center justify-between gap-1.5">
       <span className={cn("text-sm font-light", prefixClassName)}>{prefix}</span>
       <ValueUnit
         value={parts?.value ?? "--"}

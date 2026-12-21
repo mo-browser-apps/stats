@@ -106,7 +106,7 @@ function ActionButton({
 function revealTitle(reveal: ActionState | undefined): string {
   if (reveal === undefined) {
     // States are still being fetched; "unavailable" would be a false claim.
-    return "Checking available actions...";
+    return "Checking available actions…";
   }
   if (reveal.enabled) {
     return "Show the executable in Finder";
@@ -120,7 +120,7 @@ function revealTitle(reveal: ActionState | undefined): string {
 function destructiveTitle(verb: string, action: ActionState | undefined): string {
   if (action === undefined) {
     // States are still being fetched; "unavailable" would be a false claim.
-    return "Checking available actions...";
+    return "Checking available actions…";
   }
   if (action.enabled) {
     return `${verb} this process`;

@@ -43,7 +43,7 @@ export function ProcessSortControl({
         aria-label={`Sort by ${SORT_LABELS[sort]}`}
         className={cn(sortTrigger(), className)}
       >
-        <span className="min-w-[3.25rem] text-center font-medium">{SORT_LABELS[sort]}</span>
+        <span className="min-w-[3.5rem] text-center font-medium">{SORT_LABELS[sort]}</span>
         <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

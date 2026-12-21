@@ -59,9 +59,12 @@ export function ProcessDetailView({
   initialMembersOpen?: boolean
   onMembersOpenChange?: (open: boolean) => void
 }) {
-  const secondary = detail.bundleIdentifier ?? detail.executableName;
+  const secondary =
+    detail.bundleIdentifier ?? (detail.executableName !== detail.name ? detail.executableName : undefined);
   const metadata = detail.system
-    ? "Processes that are part of macOS"
+    ? `macOS processes${
+      detail.unreadableCount > 0 ? ` - ${detail.unreadableCount.toLocaleString()} can't be read` : ""
+    }`
     : `${secondary ? `${secondary} - ` : ""}PID ${detail.pid}${
       detail.parentPid !== undefined ? ` - Parent ${detail.parentPid}` : ""
     }`;
@@ -138,7 +141,7 @@ export function ProcessDetailView({
           inert={overlayMounted ? true : undefined}
         >
           <header className="flex items-center gap-3">
-            <ProcessIcon iconPngBase64={detail.iconPngBase64} name={detail.name} size="lg" />
+            <ProcessIcon iconPngBase64={detail.iconPngBase64} name={detail.name} size="lg" system={detail.system} />
             <div className="min-w-0 flex-1 space-y-0.5">
               <ScrollFade title={detail.name}>
                 <h2
@@ -184,7 +187,7 @@ export function ProcessDetailView({
                   field={detail.commandLine}
                   copyLabel="Copy command line"
                   emptyText="No arguments"
-                  pendingText="..."
+                  pendingText="…"
                 />
               </Field>
             </dl>

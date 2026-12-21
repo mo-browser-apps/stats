@@ -86,7 +86,7 @@ export function SegmentedMeter({
         })}
       </div>
       {hoveredSegment ? (
-        <MeterTooltip leftPercent={tooltipLeft} clampPercent={14} className="-top-7">
+        <MeterTooltip leftPercent={tooltipLeft} clampPercent={14} className="top-full mt-2">
           {hoveredSegment.label} {formatBytes(hoveredSegment.bytes)}
         </MeterTooltip>
       ) : null}

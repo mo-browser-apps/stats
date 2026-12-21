@@ -519,11 +519,10 @@ export class ProcessSnapshotService {
     nextBaselines: Map<ProcessKey, CpuBaseline>,
   ): CpuUsage {
     const counter = cpu?.cumulativeCpuTimeNs;
-    if (
-      key === null ||
-      counter === undefined ||
-      counter.status !== NativeFieldStatus.NATIVE_FIELD_STATUS_AVAILABLE
-    ) {
+    if (counter !== undefined && counter.status !== NativeFieldStatus.NATIVE_FIELD_STATUS_AVAILABLE) {
+      return { status: toFieldStatus(counter.status), usagePercent: 0 };
+    }
+    if (key === null || counter === undefined) {
       return { status: FieldStatus.FIELD_STATUS_UNKNOWN, usagePercent: 0 };
     }
 
