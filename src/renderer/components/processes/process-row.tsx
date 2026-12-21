@@ -9,6 +9,7 @@ import { useOrderPin } from "@/components/processes/use-order-pin";
 import { memberKey, rankMembers, type DetailMember } from "@/domain/process-detail";
 import {
   metricValueText,
+  SYSTEM_GROUP_KEY,
   type DetailSelection,
   type IconTable,
   type ProcessGroup,
@@ -93,7 +94,7 @@ export const ProcessRow = memo(function ProcessRow({
           title={group.name}
           className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md pl-6 pr-1 text-left transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <ProcessIcon iconPngBase64={group.iconPngBase64} name={group.name} />
+          <ProcessIcon iconPngBase64={group.iconPngBase64} name={group.name} system={group.key === SYSTEM_GROUP_KEY} />
 
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span

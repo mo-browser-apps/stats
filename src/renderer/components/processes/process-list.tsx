@@ -127,7 +127,7 @@ function placeholderMessage(status: SnapshotStatus, hasQuery: boolean): string {
   switch (status) {
     case SnapshotStatus.SNAPSHOT_STATUS_LOADING:
     case SnapshotStatus.SNAPSHOT_STATUS_UNKNOWN:
-      return "Loading processes...";
+      return "Loading processes…";
     case SnapshotStatus.SNAPSHOT_STATUS_UNAVAILABLE:
       return "Process list is unavailable";
     case SnapshotStatus.SNAPSHOT_STATUS_PERMISSION_LIMITED:

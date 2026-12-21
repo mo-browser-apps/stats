@@ -118,7 +118,7 @@ function toAppBundle(bundle: NativeAppBundle | undefined): AppBundle | undefined
 }
 
 /**
- * Maps the optional GUI app metadata (bundle id, localized name, icon key).
+ * Maps the optional GUI app metadata (bundle id, localized name, icon key, Dock flag).
  * A record with no app data maps the name fields to UNKNOWN with no icon key,
  * so the UI falls back to a generic icon and the command/executable name.
  * Icon bytes never ride the row; the renderer fetches keys via GetProcessIcons.
@@ -131,6 +131,7 @@ function toAppMetadata(app: NativeAppMetadata | undefined): AppMetadata {
       localizedName: { ...unknown },
       iconKey: "",
       bundle: undefined,
+      dockApp: false,
     };
   }
   return {
@@ -138,6 +139,7 @@ function toAppMetadata(app: NativeAppMetadata | undefined): AppMetadata {
     localizedName: toStringValue(app.localizedName),
     iconKey: app.iconKey,
     bundle: toAppBundle(app.bundle),
+    dockApp: app.dockApp,
   };
 }
 
@@ -517,11 +519,10 @@ export class ProcessSnapshotService {
     nextBaselines: Map<ProcessKey, CpuBaseline>,
   ): CpuUsage {
     const counter = cpu?.cumulativeCpuTimeNs;
-    if (
-      key === null ||
-      counter === undefined ||
-      counter.status !== NativeFieldStatus.NATIVE_FIELD_STATUS_AVAILABLE
-    ) {
+    if (counter !== undefined && counter.status !== NativeFieldStatus.NATIVE_FIELD_STATUS_AVAILABLE) {
+      return { status: toFieldStatus(counter.status), usagePercent: 0 };
+    }
+    if (key === null || counter === undefined) {
       return { status: FieldStatus.FIELD_STATUS_UNKNOWN, usagePercent: 0 };
     }
 

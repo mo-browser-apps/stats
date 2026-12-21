@@ -8,7 +8,7 @@ https://github.com/user-attachments/assets/5c2ef538-3f27-4711-8f60-ac12e7706483
 ## Features
 
 - Live CPU, memory, network, disk, uptime and CPU temperature.
-- A searchable process list that groups each app with its helpers.
+- A searchable process list that groups each app with its helpers and macOS's own processes under System.
 - Process details: command line, executable path, start time, user, threads and CPU and memory totals.
 - Reveal a process in Finder, quit it or force quit it.
 - Built with [MōBrowser](https://teamdev.com/mobrowser/), React and TypeScript, with a small native module for metrics

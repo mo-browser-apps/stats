@@ -132,6 +132,7 @@ function appMetadata(options: RecordOptions): NativeAppMetadata {
       path: nativeString(options.bundlePath ?? "/Applications/FakeApp.app"),
       name: nativeString(options.bundleName ?? "Fake App"),
     },
+    dockApp: true,
   };
 }
 
@@ -387,6 +388,19 @@ describe("ProcessSnapshotService", () => {
     expect(row.identity?.startedAtUnixMs).toBe(9_000);
     expect(row.cpu).toEqual({
       status: FieldStatus.FIELD_STATUS_UNKNOWN,
+      usagePercent: 0,
+    });
+  });
+
+  it("reports a denied CPU counter as denied, not pending", async () => {
+    const service = makeService();
+
+    await collectByActivation(service, response([
+      record({ pid: 88, startedAtUnixMs: 1_000, cpuStatus: DENIED }),
+    ]));
+
+    expect(service.getSnapshot().processes[0].cpu).toEqual({
+      status: FieldStatus.FIELD_STATUS_PERMISSION_DENIED,
       usagePercent: 0,
     });
   });

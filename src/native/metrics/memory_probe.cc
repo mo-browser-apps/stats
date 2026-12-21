@@ -10,7 +10,7 @@
 
 // Technique reference: exelban/stats Modules/RAM/readers.swift reads the same
 // host_statistics64 VM categories. This is a scoped re-implementation exposing
-// only total, used, available, and cache for MoStats' single memory row. No
+// the composition, pressure level, and swap for MoStats' single memory row. No
 // upstream code is copied.
 
 namespace mostats {
@@ -43,6 +43,27 @@ bool ReadPhysicalMemorySize(uint64_t* total_bytes) {
   }
   *total_bytes = value;
   return true;
+}
+
+uint32_t ReadPressureLevel() {
+  int level = 0;
+  size_t size = sizeof(level);
+  if (sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size,
+                   nullptr, 0) != 0 ||
+      size != sizeof(level) || level < 0) {
+    return 0;
+  }
+  return static_cast<uint32_t>(level);
+}
+
+uint64_t ReadSwapUsedBytes() {
+  xsw_usage swap = {};
+  size_t size = sizeof(swap);
+  if (sysctlbyname("vm.swapusage", &swap, &size, nullptr, 0) != 0 ||
+      size != sizeof(swap)) {
+    return 0;
+  }
+  return swap.xsu_used;
 }
 
 }  // namespace
@@ -96,11 +117,12 @@ void ReadMemoryUsage(MemoryUsage* response) {
   response->set_available(true);
   response->set_total_bytes(total_bytes);
   response->set_used_bytes(used_bytes);
-  response->set_available_bytes(available_bytes);
   response->set_cached_bytes(cached_bytes);
   response->set_app_bytes(app_bytes);
   response->set_wired_bytes(wired_bytes);
   response->set_compressed_bytes(compressed_bytes);
+  response->set_pressure_level(ReadPressureLevel());
+  response->set_swap_used_bytes(ReadSwapUsedBytes());
 }
 
 }  // namespace mostats

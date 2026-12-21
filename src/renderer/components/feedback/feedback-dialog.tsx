@@ -117,7 +117,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
           options={CATEGORIES}
           value={category}
           onChange={(value) => setCategory((current) => (current === value ? "" : value))}
-          className="flex w-full [&>button]:flex-1"
+          className="flex w-full [&>button]:flex-1 [&>button]:px-1"
         />
 
         <div className="space-y-1.5">
@@ -172,7 +172,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
             disabled={sending}
             onClick={() => void attach()}
             title={`Up to ${MAX_ATTACHMENTS} files, 20 MB each`}
-            className={cn(secondaryButton, "mr-auto px-2.5")}
+            className={cn(secondaryButton, "-ml-2.5 mr-auto px-2.5")}
           >
             <Paperclip className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             Attach Files…

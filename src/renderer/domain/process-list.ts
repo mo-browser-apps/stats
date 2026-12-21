@@ -34,13 +34,13 @@ export type ProcessMetricState = "ok" | "pending" | "unavailable";
 
 /**
  * One display row in the list. A group collapses an app's processes by owning
- * `.app` bundle path; processes without that identity stay singleton rows so
- * unrelated CLIs and per-host XPC services are not merged.
+ * `.app` bundle path, and every macOS-owned process into one System group;
+ * other processes stay singleton rows so unrelated CLIs are not merged.
  */
 export interface ProcessGroup {
   /** Stable key for React lists and selection. */
   key: string;
-  /** The owning `.app` bundle's name for an app, else the representative's name. */
+  /** "System", the owning `.app` bundle's name for an app, else the representative's name. */
   name: string;
   /** Representative PID (the lowest-PID member - the app's main process). */
   pid: number;
@@ -213,18 +213,37 @@ export function rowIdentityKey(row: ProcessRow): string {
   return `pid:${rowPid(row)}:${rowStartedAt(row) ?? "unknown"}`;
 }
 
+/** Key of the one group holding every macOS-owned process. */
+export const SYSTEM_GROUP_KEY = "system";
+
+/** SIP-protected locations that only macOS itself installs into. */
+const SYSTEM_PATH_PREFIXES = ["/System/", "/Library/Apple/", "/usr/libexec/", "/usr/sbin/", "/usr/bin/", "/sbin/", "/bin/"];
+
+function isSystemPath(path: string): boolean {
+  return SYSTEM_PATH_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
 /**
- * Group key: an owning `.app` path groups an app's processes; everything else -
- * a non-app process (including macOS daemons and any row with no readable path,
- * whose identity is uncertain) - stays its own singleton row. The list shows
- * every running process; nothing is hidden.
+ * Builds the group-key reader for one snapshot. An owning `.app` path groups an
+ * app's processes, unless the bundle is a macOS-owned agent with no Dock app
+ * (WiFiAgent, ControlCenter, ...): those, macOS daemons, and rows with no
+ * readable path join the System group. Any other process stays its own
+ * singleton row. The list shows every running process; nothing is hidden.
  */
-function rowGroupKey(row: ProcessRow): string {
-  const bundlePath = okString(row.statics?.app?.bundle?.path);
-  if (bundlePath) {
-    return `app:${bundlePath}`;
+function groupKeyReader(rows: ProcessRow[]): (row: ProcessRow) => string {
+  const dockBundles = new Set<string>();
+  for (const row of rows) {
+    const bundlePath = okString(row.statics?.app?.bundle?.path);
+    if (bundlePath && row.statics?.app?.dockApp) dockBundles.add(bundlePath);
   }
-  return rowIdentityKey(row);
+  return (row) => {
+    const bundlePath = okString(row.statics?.app?.bundle?.path);
+    if (bundlePath) {
+      return isSystemPath(bundlePath) && !dockBundles.has(bundlePath) ? SYSTEM_GROUP_KEY : `app:${bundlePath}`;
+    }
+    const path = okString(row.statics?.executablePath);
+    return path === undefined || isSystemPath(path) ? SYSTEM_GROUP_KEY : rowIdentityKey(row);
+  };
 }
 
 /**
@@ -333,14 +352,15 @@ function buildGroupRow(group: GroupAccumulator, sort: SortMode, icons: IconTable
   const icon =
     rowIcon(representative, icons) ??
     group.members.map((row) => rowIcon(row, icons)).find(Boolean);
+  const system = group.key === SYSTEM_GROUP_KEY;
   // A multi-process group shows the owning `.app` name; a single process shows
   // its own display name.
   const appName = group.members.length > 1 ? okString(representative.statics?.app?.bundle?.name) : undefined;
   return {
     key: group.key,
-    name: appName ?? rowDisplayName(representative),
+    name: system ? "System" : (appName ?? rowDisplayName(representative)),
     pid: rowPid(representative),
-    iconPngBase64: icon,
+    iconPngBase64: system ? undefined : icon,
     memberCount: group.members.length,
     childCount: group.members.length - 1,
     metricState,
@@ -355,8 +375,9 @@ function buildGroupRow(group: GroupAccumulator, sort: SortMode, icons: IconTable
 /** Builds the app-grouped, ranked rows with no search filter applied. */
 function buildGroupedRows(rows: ProcessRow[], sort: SortMode, icons: IconTable): ProcessGroup[] {
   const groups = new Map<string, GroupAccumulator>();
+  const groupKeyOf = groupKeyReader(rows);
   for (const row of rows) {
-    const key = rowGroupKey(row);
+    const key = groupKeyOf(row);
     const existing = groups.get(key);
     if (existing === undefined) {
       groups.set(key, createGroupAccumulator(key, row, sort));
@@ -373,7 +394,8 @@ function buildGroupedRows(rows: ProcessRow[], sort: SortMode, icons: IconTable):
 /**
  * Builds search results from already-grouped rows. App identity or
  * representative matches keep the group whole; otherwise only the matching
- * member processes are shown, as singletons.
+ * member processes are shown, as singletons. The System group has no
+ * representative identity, so only its own name keeps it whole.
  */
 function buildSearchGroups(
   groups: ProcessGroup[],
@@ -387,7 +409,7 @@ function buildSearchGroups(
     const representative = group.members[0];
     if (
       groupHaystack(group).includes(query) ||
-      rowHaystack(representative).includes(query)
+      (group.key !== SYSTEM_GROUP_KEY && rowHaystack(representative).includes(query))
     ) {
       projected.push(group);
       continue;
@@ -503,8 +525,9 @@ function sampleMemberRowsByKey(
   keys?: ReadonlySet<string>,
 ): Map<string, ProcessRow[]> {
   const membersByKey = new Map<string, ProcessRow[]>();
+  const groupKeyOf = groupKeyReader(snapshot.processes);
   for (const row of snapshot.processes) {
-    const key = rowGroupKey(row);
+    const key = groupKeyOf(row);
     if (!shouldSampleKey(keys, key)) {
       continue;
     }
@@ -568,8 +591,9 @@ export function sampleMetrics(snapshot: ProcessSnapshot, keys?: ReadonlySet<stri
     samples.set(key, { cpu, memory });
   };
 
+  const groupKeyOf = groupKeyReader(snapshot.processes);
   for (const row of snapshot.processes) {
-    const groupKeyValue = rowGroupKey(row);
+    const groupKeyValue = groupKeyOf(row);
     if (shouldSampleKey(keys, groupKeyValue)) {
       fold(groupKeyValue, row);
     }
@@ -628,9 +652,10 @@ export function findGroupByKey(
   key: string,
 ): ProcessGroup | undefined {
   let group: GroupAccumulator | undefined;
+  const groupKeyOf = groupKeyReader(snapshot.processes);
 
   for (const row of snapshot.processes) {
-    if (rowGroupKey(row) !== key) {
+    if (groupKeyOf(row) !== key) {
       continue;
     }
     if (group === undefined) {

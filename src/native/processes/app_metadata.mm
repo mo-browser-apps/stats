@@ -321,6 +321,8 @@ std::unordered_map<int32_t, NativeAppMetadata> SnapshotRunningAppMetadata() {
       FillString(metadata.mutable_bundle_identifier(),
                  application.bundleIdentifier);
       FillString(metadata.mutable_localized_name(), application.localizedName);
+      metadata.set_dock_app(application.activationPolicy ==
+                            NSApplicationActivationPolicyRegular);
       // Icon is resolved by the collector from the executable path (uniformly for
       // GUI apps and daemons), not here - so NSRunningApplication.icon is never
       // touched. Only the cheap identity fields come from NSWorkspace.
