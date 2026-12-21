@@ -8,7 +8,7 @@ import {
   sampleIndexAtFraction,
   type HistorySample,
 } from "@/domain/sample-history";
-import { AreaLayer, Baseline, ScrubBand } from "@/components/metrics/area-layer";
+import { Baseline, ColumnLayer, ScrubBand } from "@/components/metrics/column-layer";
 
 const PEAK = 88;
 const BASELINE_Y = 99.5;
@@ -31,7 +31,7 @@ export function MemoryGraph({
   onPick?: (index: number | null) => void;
 }) {
   const ref = useRef<SVGSVGElement>(null);
-  const { offset, runs } = scalarGraphScale(history, {
+  const { offset, path } = scalarGraphScale(history, {
     axisFloor: AXIS_FLOOR_BYTES,
     peak: PEAK,
   });
@@ -64,7 +64,7 @@ export function MemoryGraph({
       onClick={onPick ? (event) => onPick(pickIndex(event)) : undefined}
     >
       <Baseline y={BASELINE_Y} offset={offset} />
-      <AreaLayer runs={runs} />
+      <ColumnLayer path={path} />
       {scrubIndex !== null ? <ScrubBand x={offset + scrubIndex} pinned={pinned} /> : null}
     </svg>
   );

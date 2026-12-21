@@ -11,7 +11,7 @@ import { formatRateParts } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
- * Network row: a mirrored down/up area chart with each direction's live rate
+ * Network row: a mirrored down/up column chart with each direction's live rate
  * beside its own lane (scrubbing swaps them to the hovered second, like CPU).
  */
 export function NetworkRow({ snapshot }: { snapshot: MetricsSnapshot | null }) {

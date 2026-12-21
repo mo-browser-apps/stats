@@ -1,4 +1,3 @@
-import type { AreaRun } from "@/domain/area-path";
 import { HISTORY_CAPACITY } from "@/domain/sample-history";
 
 /**
@@ -20,25 +19,8 @@ export function Baseline({ y, offset }: { y: number; offset: number }) {
   );
 }
 
-export function AreaLayer({ runs, className }: { runs: AreaRun[]; className?: string }) {
-  return (
-    <g className={className}>
-      {runs.map((run, index) => (
-        <g key={index}>
-          <path d={run.fill} fill="currentColor" fillOpacity={0.3} />
-          <path
-            d={run.edge}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.25}
-            strokeOpacity={0.9}
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </g>
-      ))}
-    </g>
-  );
+export function ColumnLayer({ path, className }: { path: string; className?: string }) {
+  return <path d={path} className={className} fill="currentColor" fillOpacity={0.8} />;
 }
 
 /**

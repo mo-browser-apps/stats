@@ -20,12 +20,12 @@ const sortTrigger = cva(
 
 /**
  * Sort selector for the process list: a compact dropdown button on the search
- * row showing the active metric, opening a small CPU / RAM menu. Per-process
+ * row showing the active metric, opening a small CPU / Memory menu. Per-process
  * network is not a sort option because macOS has no reliable per-process source.
  */
 const SORT_LABELS: Record<SortMode, string> = {
   cpu: "CPU",
-  memory: "RAM",
+  memory: "Memory",
 };
 
 export function ProcessSortControl({
@@ -43,7 +43,7 @@ export function ProcessSortControl({
         aria-label={`Sort by ${SORT_LABELS[sort]}`}
         className={cn(sortTrigger(), className)}
       >
-        <span className="min-w-[2.25rem] text-center font-medium">{SORT_LABELS[sort]}</span>
+        <span className="min-w-[3.25rem] text-center font-medium">{SORT_LABELS[sort]}</span>
         <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

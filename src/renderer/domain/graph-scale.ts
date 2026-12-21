@@ -1,4 +1,4 @@
-import { areaRuns, type AreaRun } from "@/domain/area-path";
+import { columnPath } from "@/domain/column-path";
 import { HISTORY_CAPACITY, type HistorySample } from "@/domain/sample-history";
 
 export interface NetworkThroughputSample {
@@ -13,7 +13,7 @@ interface ScalarGraphScaleOptions {
   peak: number;
   /** Optional visible floor for non-zero samples. */
   minAmplitude?: number;
-  /** Area fill baseline in the graph viewBox. */
+  /** Column baseline in the graph viewBox. */
   baseline?: number;
   direction?: 1 | -1;
   capacity?: number;
@@ -21,7 +21,7 @@ interface ScalarGraphScaleOptions {
 
 interface ScalarGraphScale {
   offset: number;
-  runs: AreaRun[];
+  path: string;
 }
 
 interface NetworkGraphScaleOptions {
@@ -35,8 +35,8 @@ interface NetworkGraphScaleOptions {
 
 interface NetworkGraphScale {
   offset: number;
-  down: AreaRun[];
-  up: AreaRun[];
+  down: string;
+  up: string;
 }
 
 /** Largest visible sample with a zero-anchored floor. */
@@ -61,7 +61,7 @@ function scalarGraphAmplitude(value: number, axisMax: number, peak: number, minA
   return minAmplitude > 0 ? Math.max(minAmplitude, amplitude) : amplitude;
 }
 
-/** Shared zero-anchored area graph geometry for scalar CPU/memory histories. */
+/** Shared zero-anchored column graph geometry for scalar CPU/memory histories. */
 export function scalarGraphScale(
   history: HistorySample[],
   {
@@ -75,7 +75,7 @@ export function scalarGraphScale(
 ): ScalarGraphScale {
   const axisMax = scalarAxisMax(history, axisFloor);
   const offset = capacity - history.length;
-  const runs = areaRuns(
+  const path = columnPath(
     history,
     offset,
     (sample) => scalarGraphAmplitude(sample, axisMax, peak, minAmplitude),
@@ -83,7 +83,7 @@ export function scalarGraphScale(
     direction,
   );
 
-  return { offset, runs };
+  return { offset, path };
 }
 
 /** Shared rx/tx throughput axis so both network directions stay comparable. */
@@ -110,8 +110,8 @@ export function networkGraphScale(
 
   return {
     offset,
-    down: areaRuns(history, offset, (sample) => networkGraphAmplitude(sample.rxBytesPerSec, axisMax, lane), baseline, -1),
-    up: areaRuns(history, offset, (sample) => networkGraphAmplitude(sample.txBytesPerSec, axisMax, lane), baseline, 1),
+    down: columnPath(history, offset, (sample) => networkGraphAmplitude(sample.rxBytesPerSec, axisMax, lane), baseline, -1),
+    up: columnPath(history, offset, (sample) => networkGraphAmplitude(sample.txBytesPerSec, axisMax, lane), baseline, 1),
   };
 }
 

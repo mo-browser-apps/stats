@@ -118,7 +118,7 @@ function toAppBundle(bundle: NativeAppBundle | undefined): AppBundle | undefined
 }
 
 /**
- * Maps the optional GUI app metadata (bundle id, localized name, icon key).
+ * Maps the optional GUI app metadata (bundle id, localized name, icon key, Dock flag).
  * A record with no app data maps the name fields to UNKNOWN with no icon key,
  * so the UI falls back to a generic icon and the command/executable name.
  * Icon bytes never ride the row; the renderer fetches keys via GetProcessIcons.
@@ -131,6 +131,7 @@ function toAppMetadata(app: NativeAppMetadata | undefined): AppMetadata {
       localizedName: { ...unknown },
       iconKey: "",
       bundle: undefined,
+      dockApp: false,
     };
   }
   return {
@@ -138,6 +139,7 @@ function toAppMetadata(app: NativeAppMetadata | undefined): AppMetadata {
     localizedName: toStringValue(app.localizedName),
     iconKey: app.iconKey,
     bundle: toAppBundle(app.bundle),
+    dockApp: app.dockApp,
   };
 }
 

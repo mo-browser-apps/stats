@@ -132,6 +132,7 @@ function appMetadata(options: RecordOptions): NativeAppMetadata {
       path: nativeString(options.bundlePath ?? "/Applications/FakeApp.app"),
       name: nativeString(options.bundleName ?? "Fake App"),
     },
+    dockApp: true,
   };
 }
 

@@ -5,6 +5,7 @@ import {
   CpuMetric,
   DiskMetric,
   MemoryMetric,
+  MemoryPressure,
   MetricStatus,
   NetworkMetric,
   TemperatureMetric,
@@ -137,12 +138,12 @@ export class MetricsSampler {
         status: OK,
         usedBytes,
         totalBytes,
-        availableBytes: clampBytes(usage.availableBytes, totalBytes),
         cachedBytes: clampBytes(usage.cachedBytes, totalBytes),
         appBytes: clampBytes(usage.appBytes, usedBytes),
         wiredBytes: clampBytes(usage.wiredBytes, usedBytes),
         compressedBytes: clampBytes(usage.compressedBytes, usedBytes),
-        usedPercent: clampPercent((usedBytes / totalBytes) * 100),
+        pressure: memoryPressure(usage.pressureLevel),
+        swapUsedBytes: usage.swapUsedBytes,
       };
     } catch {
       return unavailableMemory();
@@ -279,17 +280,31 @@ function clampBytes(value: number, totalBytes: number): number {
   return Math.min(Math.max(0, totalBytes), Math.max(0, value));
 }
 
+/** Maps the raw kern.memorystatus_vm_pressure_level (1/2/4) to the contract enum. */
+function memoryPressure(level: number): MemoryPressure {
+  switch (level) {
+    case 1:
+      return MemoryPressure.MEMORY_PRESSURE_NORMAL;
+    case 2:
+      return MemoryPressure.MEMORY_PRESSURE_WARNING;
+    case 4:
+      return MemoryPressure.MEMORY_PRESSURE_CRITICAL;
+    default:
+      return MemoryPressure.MEMORY_PRESSURE_UNKNOWN;
+  }
+}
+
 function unavailableMemory(): MemoryMetric {
   return {
     status: UNAVAILABLE,
     usedBytes: 0,
     totalBytes: 0,
-    availableBytes: 0,
     cachedBytes: 0,
     appBytes: 0,
     wiredBytes: 0,
     compressedBytes: 0,
-    usedPercent: 0,
+    pressure: MemoryPressure.MEMORY_PRESSURE_UNKNOWN,
+    swapUsedBytes: 0,
   };
 }
 

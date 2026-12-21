@@ -38,12 +38,11 @@
   --color-destructive:            var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
 
-  /* Memory composition — the segmented RAM bar's categories. */
+  /* Memory composition — the memory gauge segments. */
   --color-mem-app:        var(--mem-app);
   --color-mem-wired:      var(--mem-wired);
   --color-mem-compressed: var(--mem-compressed);
   --color-mem-cached:     var(--mem-cached);
-  --color-mem-free:       var(--mem-free);
 
   /* Network throughput — the mirrored chart's two directions. */
   --color-net-down: var(--net-down);
@@ -94,7 +93,6 @@
   --mem-wired:      oklch(50% 0.150 300deg);
   --mem-compressed: oklch(55% 0.095 195deg);
   --mem-cached:     oklch(60% 0.020 90deg);
-  --mem-free:       oklch(80% 0.006 258deg);
 
   /* Network directions (light fallback; app ships dark). Same hue assignments
      as dark, shifted darker for contrast on a light surface. */
@@ -141,7 +139,6 @@
   --mem-wired:      oklch(62% 0.150 300deg); /* violet/magenta-leaning */
   --mem-compressed: oklch(68% 0.095 195deg); /* teal/cyan - cool, off the blue arc */
   --mem-cached:     oklch(67% 0.020 90deg);  /* near-neutral taupe, only a touch warm */
-  --mem-free:       oklch(48% 0.006 258deg); /* dark neutral - the empty tail, visible */
 
   /* Network directions — categorical like the memory segments, not state.
      Down stays on the app's resting blue; up borrows the wired violet so the

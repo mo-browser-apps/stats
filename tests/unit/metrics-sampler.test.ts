@@ -25,7 +25,7 @@ vi.mock("@main/gen/native", () => ({
 vi.mock("node:os", () => ({ cpus: h.cpus, uptime: h.uptime }));
 vi.mock("node:fs", () => ({ statfsSync: h.statfsSync }));
 
-import { MetricStatus } from "@main/gen/metrics";
+import { MemoryPressure, MetricStatus } from "@main/gen/metrics";
 import { MetricsSampler } from "@main/metrics/metrics-sampler";
 
 const { METRIC_STATUS_UNKNOWN: UNKNOWN, METRIC_STATUS_OK: OK, METRIC_STATUS_UNAVAILABLE: UNAVAILABLE } = MetricStatus;
@@ -50,7 +50,7 @@ beforeEach(() => {
   h.cpus.mockReturnValue([core("M2", 0, 100)]);
   h.statfsSync.mockReturnValue({ blocks: 100, bsize: GB, bavail: 40 });
   h.uptime.mockReturnValue(3600);
-  h.readMemory.mockResolvedValue({ available: false, totalBytes: 0, usedBytes: 0, availableBytes: 0, cachedBytes: 0 });
+  h.readMemory.mockResolvedValue({ available: false, totalBytes: 0, usedBytes: 0, cachedBytes: 0 });
   h.readNetwork.mockResolvedValue({ available: false, interfaces: [] });
   h.readTemp.mockResolvedValue({ available: false, celsius: 0 });
 });
@@ -290,7 +290,6 @@ describe("memory", () => {
       available: true,
       totalBytes: 16 * GB,
       usedBytes: 8 * GB,
-      availableBytes: 8 * GB,
       cachedBytes: 2 * GB,
       appBytes: 5 * GB,
       wiredBytes: 2 * GB,
@@ -299,7 +298,18 @@ describe("memory", () => {
     const reading = await new MetricsSampler().sample();
     expect(reading.memory.status).toBe(OK);
     expect(reading.memory.usedBytes).toBe(8 * GB);
-    expect(reading.memory.usedPercent).toBe(50);
+  });
+
+  it("maps the raw kernel pressure levels and passes swap through", async () => {
+    const pressureFor = async (pressureLevel: number) => {
+      h.readMemory.mockResolvedValue({ available: true, totalBytes: 16 * GB, usedBytes: 8 * GB, pressureLevel, swapUsedBytes: GB });
+      return (await new MetricsSampler().sample()).memory;
+    };
+    expect((await pressureFor(1)).pressure).toBe(MemoryPressure.MEMORY_PRESSURE_NORMAL);
+    expect((await pressureFor(2)).pressure).toBe(MemoryPressure.MEMORY_PRESSURE_WARNING);
+    expect((await pressureFor(4)).pressure).toBe(MemoryPressure.MEMORY_PRESSURE_CRITICAL);
+    expect((await pressureFor(0)).pressure).toBe(MemoryPressure.MEMORY_PRESSURE_UNKNOWN);
+    expect((await pressureFor(1)).swapUsedBytes).toBe(GB);
   });
 
   it("maps the composition parts and they sum back to used", async () => {
@@ -307,7 +317,6 @@ describe("memory", () => {
       available: true,
       totalBytes: 16 * GB,
       usedBytes: 8 * GB,
-      availableBytes: 8 * GB,
       cachedBytes: 2 * GB,
       appBytes: 5 * GB,
       wiredBytes: 2 * GB,
@@ -325,7 +334,6 @@ describe("memory", () => {
       available: true,
       totalBytes: 16 * GB,
       usedBytes: 4 * GB,
-      availableBytes: 12 * GB,
       cachedBytes: 0,
       appBytes: 99 * GB, // implausible; clamps to used
       wiredBytes: 99 * GB,
@@ -342,16 +350,14 @@ describe("memory", () => {
       available: true,
       totalBytes: 16 * GB,
       usedBytes: 99 * GB, // implausible; clamps to total
-      availableBytes: 0,
       cachedBytes: 0,
     });
     const reading = await new MetricsSampler().sample();
     expect(reading.memory.usedBytes).toBe(16 * GB);
-    expect(reading.memory.usedPercent).toBe(100);
   });
 
   it("is unavailable when the native probe reports unavailable", async () => {
-    h.readMemory.mockResolvedValue({ available: false, totalBytes: 0, usedBytes: 0, availableBytes: 0, cachedBytes: 0 });
+    h.readMemory.mockResolvedValue({ available: false, totalBytes: 0, usedBytes: 0, cachedBytes: 0 });
     expect((await new MetricsSampler().sample()).memory.status).toBe(UNAVAILABLE);
   });
 
@@ -360,7 +366,6 @@ describe("memory", () => {
       available: true,
       totalBytes: Number.NaN,
       usedBytes: 8 * GB,
-      availableBytes: 0,
       cachedBytes: 0,
     });
     // A NaN/<=0 total must not divide into a nonsense percent.

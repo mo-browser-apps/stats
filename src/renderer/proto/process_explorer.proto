@@ -149,6 +149,9 @@ message AppMetadata {
   // fetches unknown keys through GetProcessAssets and assembles
   // ProcessSnapshot.icons locally. Volatile display-only data.
   string icon_key = 4;
+  // True for a regular (Dock) app, as opposed to a menu-bar or background
+  // agent; keeps macOS's own Dock apps (Finder, ...) out of the System group.
+  bool dock_app = 5;
 }
 
 // Sensitive command-line arguments for one process. Display/search data only:

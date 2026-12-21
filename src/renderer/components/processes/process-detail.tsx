@@ -60,9 +60,11 @@ export function ProcessDetailView({
   onMembersOpenChange?: (open: boolean) => void
 }) {
   const secondary = detail.bundleIdentifier ?? detail.executableName;
-  const metadata = `${secondary ? `${secondary} - ` : ""}PID ${detail.pid}${
-    detail.parentPid !== undefined ? ` - Parent ${detail.parentPid}` : ""
-  }`;
+  const metadata = detail.system
+    ? "Processes that are part of macOS"
+    : `${secondary ? `${secondary} - ` : ""}PID ${detail.pid}${
+      detail.parentPid !== undefined ? ` - Parent ${detail.parentPid}` : ""
+    }`;
   const metadataTitle = detail.notResponding ? `Not Responding - ${metadata}` : metadata;
   const grouped = detail.memberCount > 1;
 
@@ -160,31 +162,33 @@ export function ProcessDetailView({
 
           <HeaderStats detail={detail} grouped={grouped} />
 
-          <dl className="flex flex-col gap-2.5">
-            <Field label="Started">
-              <StateText
-                state={detail.startedAt}
-                text={
-                  detail.startedAtUnixMs !== undefined
-                    ? formatStartTime(detail.startedAtUnixMs)
-                    : undefined
-                }
-              />
-            </Field>
+          {detail.system ? null : (
+            <dl className="flex flex-col gap-2.5">
+              <Field label="Started">
+                <StateText
+                  state={detail.startedAt}
+                  text={
+                    detail.startedAtUnixMs !== undefined
+                      ? formatStartTime(detail.startedAtUnixMs)
+                      : undefined
+                  }
+                />
+              </Field>
 
-            <Field label="Path">
-              <ScrollableValue field={detail.path} copyLabel="Copy executable path" />
-            </Field>
+              <Field label="Path">
+                <ScrollableValue field={detail.path} copyLabel="Copy executable path" />
+              </Field>
 
-            <Field label="Command line">
-              <ScrollableValue
-                field={detail.commandLine}
-                copyLabel="Copy command line"
-                emptyText="No arguments"
-                pendingText="..."
-              />
-            </Field>
-          </dl>
+              <Field label="Command line">
+                <ScrollableValue
+                  field={detail.commandLine}
+                  copyLabel="Copy command line"
+                  emptyText="No arguments"
+                  pendingText="..."
+                />
+              </Field>
+            </dl>
+          )}
 
           <div ref={inflowGraphRef} className={cn(!canPin && "flex min-h-0 flex-1 flex-col")}>
             <ProcessDetailGraph
@@ -233,12 +237,14 @@ export function ProcessDetailView({
         ) : null}
       </div>
 
-      <ProcessActions
-        actions={actions}
-        busy={actionsBusy}
-        message={actionMessage}
-        onRun={onRunAction}
-      />
+      {detail.system ? null : (
+        <ProcessActions
+          actions={actions}
+          busy={actionsBusy}
+          message={actionMessage}
+          onRun={onRunAction}
+        />
+      )}
     </div>
   );
 }
