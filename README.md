@@ -11,8 +11,8 @@ https://github.com/user-attachments/assets/5c2ef538-3f27-4711-8f60-ac12e7706483
 - A searchable process list that groups each app with its helpers.
 - Process details: command line, executable path, start time, user, threads and CPU and memory totals.
 - Reveal a process in Finder, quit it or force quit it.
-- Built with [MōBrowser](https://teamdev.com/mobrowser/), React and TypeScript, with a small native module for the
-  metrics.
+- Built with [MōBrowser](https://teamdev.com/mobrowser/), React and TypeScript, with a small native module for metrics
+  and processes.
 
 ## Download
 
@@ -28,6 +28,7 @@ Requirements:
 
 ```bash
 npm install
+npm run gen        # generate IPC code; run again after changing a .proto file
 npm run dev        # run the app
 npm test
 npm run lint
