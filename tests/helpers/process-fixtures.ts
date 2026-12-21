@@ -52,6 +52,8 @@ export interface RowOptions {
   bundlePath?: string;
   /** Owning `.app` bundle display name. */
   bundleName?: string;
+  /** NSWorkspace reports a regular (Dock) app. */
+  dockApp?: boolean;
   /** Command-line arguments; sets the command line to OK when provided. */
   commandLine?: string[];
   /** Override the command-line availability (e.g. PERMISSION_DENIED). */
@@ -97,7 +99,8 @@ function makeApp(options: RowOptions): AppMetadata | undefined {
     options.localizedName !== undefined ||
     options.iconPngBase64 !== undefined ||
     options.bundlePath !== undefined ||
-    options.bundleName !== undefined;
+    options.bundleName !== undefined ||
+    options.dockApp !== undefined;
   if (!hasApp) {
     return undefined;
   }
@@ -115,6 +118,7 @@ function makeApp(options: RowOptions): AppMetadata | undefined {
         name: options.bundleName !== undefined ? okStr(options.bundleName) : undefined,
       }
       : undefined,
+    dockApp: options.dockApp ?? false,
   };
 }
 

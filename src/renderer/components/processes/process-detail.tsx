@@ -59,10 +59,15 @@ export function ProcessDetailView({
   initialMembersOpen?: boolean
   onMembersOpenChange?: (open: boolean) => void
 }) {
-  const secondary = detail.bundleIdentifier ?? detail.executableName;
-  const metadata = `${secondary ? `${secondary} - ` : ""}PID ${detail.pid}${
-    detail.parentPid !== undefined ? ` - Parent ${detail.parentPid}` : ""
-  }`;
+  const secondary =
+    detail.bundleIdentifier ?? (detail.executableName !== detail.name ? detail.executableName : undefined);
+  const metadata = detail.system
+    ? `macOS processes${
+      detail.unreadableCount > 0 ? ` - ${detail.unreadableCount.toLocaleString()} can't be read` : ""
+    }`
+    : `${secondary ? `${secondary} - ` : ""}PID ${detail.pid}${
+      detail.parentPid !== undefined ? ` - Parent ${detail.parentPid}` : ""
+    }`;
   const metadataTitle = detail.notResponding ? `Not Responding - ${metadata}` : metadata;
   const grouped = detail.memberCount > 1;
 
@@ -136,7 +141,7 @@ export function ProcessDetailView({
           inert={overlayMounted ? true : undefined}
         >
           <header className="flex items-center gap-3">
-            <ProcessIcon iconPngBase64={detail.iconPngBase64} name={detail.name} size="lg" />
+            <ProcessIcon iconPngBase64={detail.iconPngBase64} name={detail.name} size="lg" system={detail.system} />
             <div className="min-w-0 flex-1 space-y-0.5">
               <ScrollFade title={detail.name}>
                 <h2
@@ -160,31 +165,33 @@ export function ProcessDetailView({
 
           <HeaderStats detail={detail} grouped={grouped} />
 
-          <dl className="flex flex-col gap-2.5">
-            <Field label="Started">
-              <StateText
-                state={detail.startedAt}
-                text={
-                  detail.startedAtUnixMs !== undefined
-                    ? formatStartTime(detail.startedAtUnixMs)
-                    : undefined
-                }
-              />
-            </Field>
+          {detail.system ? null : (
+            <dl className="flex flex-col gap-2.5">
+              <Field label="Started">
+                <StateText
+                  state={detail.startedAt}
+                  text={
+                    detail.startedAtUnixMs !== undefined
+                      ? formatStartTime(detail.startedAtUnixMs)
+                      : undefined
+                  }
+                />
+              </Field>
 
-            <Field label="Path">
-              <ScrollableValue field={detail.path} copyLabel="Copy executable path" />
-            </Field>
+              <Field label="Path">
+                <ScrollableValue field={detail.path} copyLabel="Copy executable path" />
+              </Field>
 
-            <Field label="Command line">
-              <ScrollableValue
-                field={detail.commandLine}
-                copyLabel="Copy command line"
-                emptyText="No arguments"
-                pendingText="..."
-              />
-            </Field>
-          </dl>
+              <Field label="Command line">
+                <ScrollableValue
+                  field={detail.commandLine}
+                  copyLabel="Copy command line"
+                  emptyText="No arguments"
+                  pendingText="…"
+                />
+              </Field>
+            </dl>
+          )}
 
           <div ref={inflowGraphRef} className={cn(!canPin && "flex min-h-0 flex-1 flex-col")}>
             <ProcessDetailGraph
@@ -233,12 +240,14 @@ export function ProcessDetailView({
         ) : null}
       </div>
 
-      <ProcessActions
-        actions={actions}
-        busy={actionsBusy}
-        message={actionMessage}
-        onRun={onRunAction}
-      />
+      {detail.system ? null : (
+        <ProcessActions
+          actions={actions}
+          busy={actionsBusy}
+          message={actionMessage}
+          onRun={onRunAction}
+        />
+      )}
     </div>
   );
 }

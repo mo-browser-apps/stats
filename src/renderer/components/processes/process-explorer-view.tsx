@@ -161,7 +161,7 @@ export function ProcessExplorerView({ active }: { active: boolean }) {
   const [inspecting, setInspecting] = useState(false);
   const readHistory = useProcessHistories(snapshot, inspecting, detail?.key);
   const { actions, actionsBusy, actionMessage, runAction } = useProcessActions(
-    detail,
+    detail?.system ? undefined : detail,
     pull,
     popAfterTerminate,
   );

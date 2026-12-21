@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 /** Human label for the group total under the active metric. */
 const TOTAL_LABEL: Record<SortMode, string> = {
   cpu: "CPU",
-  memory: "RAM",
+  memory: "Memory",
 };
 
 /**

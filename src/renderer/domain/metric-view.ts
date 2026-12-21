@@ -1,4 +1,4 @@
-import { MetricStatus } from "@/gen/metrics";
+import { MemoryPressure, MetricStatus } from "@/gen/metrics";
 import { UNAVAILABLE_TEXT } from "@/lib/format";
 
 /**
@@ -41,6 +41,18 @@ export function usageState(
   if (!Number.isFinite(usedPercent)) return "unavailable";
   if (usedPercent >= criticalAt) return "critical";
   if (usedPercent >= elevatedAt) return "elevated";
+  return "ok";
+}
+
+/**
+ * Refines an OK memory metric by the kernel's pressure level; an unreadable
+ * level reads as `ok` rather than hiding the live values.
+ */
+export function pressureState(status: MetricStatus, pressure: MemoryPressure): MetricState {
+  const base = baseState(status);
+  if (base !== "ok") return base;
+  if (pressure === MemoryPressure.MEMORY_PRESSURE_CRITICAL) return "critical";
+  if (pressure === MemoryPressure.MEMORY_PRESSURE_WARNING) return "elevated";
   return "ok";
 }
 

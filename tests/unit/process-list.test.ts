@@ -18,8 +18,14 @@ import {
   sampleMembers,
   sampleMetrics,
   singleProcessGroup,
+  SYSTEM_GROUP_KEY,
 } from "@/domain/process-list";
-import { makeRow, makeSnapshot } from "../helpers/process-fixtures";
+import { makeRow as makeFixtureRow, makeSnapshot, type RowOptions } from "../helpers/process-fixtures";
+
+/** Rows default to a user-installed path, keeping them out of the System group. */
+function makeRow(options: RowOptions) {
+  return makeFixtureRow({ executablePath: `/opt/fixture/bin/${options.pid ?? 0}`, ...options });
+}
 
 const MB = 1024 * 1024;
 
@@ -406,55 +412,48 @@ describe("projectProcessList - icon resolution", () => {
   });
 });
 
-describe("projectProcessList - system daemons", () => {
-  // The list shows every running process; macOS daemons are not bucketed or
-  // hidden. A non-app process (no .app bundle) is its own singleton row.
+describe("projectProcessList - System group", () => {
   const daemons = [
     makeRow({ pid: 1, commandName: "launchd", startedAtUnixMs: 1, executablePath: "/sbin/launchd", cpuPercent: 0.5 }),
     makeRow({ pid: 400, commandName: "fake-sharingd", startedAtUnixMs: 2, executablePath: "/usr/libexec/fake-sharingd", cpuPercent: 1 }),
     makeRow({ pid: 401, commandName: "fake-mds", startedAtUnixMs: 3, executablePath: "/System/Library/fake-mds", cpuPercent: 2 }),
   ];
 
-  it("shows Apple-path non-app daemons as individual singleton rows", () => {
+  it("folds macOS daemons into one System group with summed usage", () => {
     const groups = projectProcessList(makeSnapshot(daemons), "cpu", "");
-    expect(groups).toHaveLength(3);
-    expect(groups.every((g) => g.memberCount === 1)).toBe(true);
-    // Ranked by CPU descending, like any other rows.
-    expect(groups.map((g) => g.name)).toEqual(["fake-mds", "fake-sharingd", "launchd"]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ key: SYSTEM_GROUP_KEY, name: "System", memberCount: 3, sortValue: 3.5 });
+    expect(groups[0].iconPngBase64).toBeUndefined();
   });
 
-  it("lists daemons alongside user and app-bundled processes, nothing hidden", () => {
+  it("keeps Dock apps and user processes out; macOS agent apps and pathless rows join", () => {
     const rows = [
       ...daemons,
       makeRow({ pid: 500, commandName: "fake-postgres", startedAtUnixMs: 4, executablePath: "/usr/local/bin/fake-postgres", cpuPercent: 1 }),
       makeRow({ pid: 501, commandName: "fake-node", startedAtUnixMs: 5, executablePath: "/Users/fixture/work/fake-node", cpuPercent: 1 }),
-      // An app keeps its own app group (it has a bundle); its helper folds in.
-      makeRow({ pid: 502, localizedName: "Fake Dock", startedAtUnixMs: 6, executablePath: "/System/Library/CoreServices/FakeDock.app/Contents/MacOS/FakeDock", bundlePath: "/System/Library/CoreServices/FakeDock.app", bundleName: "Fake Dock", cpuPercent: 1 }),
-      makeRow({ pid: 503, commandName: "fake-pathless", startedAtUnixMs: 7, cpuPercent: 1 }),
+      // A macOS agent app with no Dock presence is part of System.
+      makeRow({ pid: 502, localizedName: "Fake Agent", startedAtUnixMs: 6, executablePath: "/System/Library/CoreServices/FakeAgent.app/Contents/MacOS/FakeAgent", bundlePath: "/System/Library/CoreServices/FakeAgent.app", bundleName: "Fake Agent", cpuPercent: 1 }),
+      // A macOS Dock app stays an app, and its non-Dock helper stays with it.
+      makeRow({ pid: 504, localizedName: "Fake Finder", startedAtUnixMs: 8, executablePath: "/System/Library/CoreServices/FakeFinder.app/Contents/MacOS/FakeFinder", bundlePath: "/System/Library/CoreServices/FakeFinder.app", bundleName: "Fake Finder", dockApp: true, cpuPercent: 1 }),
+      makeRow({ pid: 505, commandName: "fake-finder-helper", startedAtUnixMs: 9, executablePath: "/System/Library/CoreServices/FakeFinder.app/Contents/XPCServices/Helper", bundlePath: "/System/Library/CoreServices/FakeFinder.app", bundleName: "Fake Finder", cpuPercent: 1 }),
+      makeRow({ pid: 503, commandName: "fake-pathless", startedAtUnixMs: 7, executablePath: undefined, cpuPercent: 1 }),
     ];
 
     const groups = projectProcessList(makeSnapshot(rows), "cpu", "");
-    const names = groups.map((group) => group.name).sort();
 
-    expect(names).toEqual([
-      "Fake Dock",
-      "fake-mds",
-      "fake-node",
-      "fake-pathless",
-      "fake-postgres",
-      "fake-sharingd",
-      "launchd",
-    ]);
+    expect(groups.map((group) => group.name).sort()).toEqual(["Fake Finder", "System", "fake-node", "fake-postgres"]);
+    expect(groups.find((group) => group.key === SYSTEM_GROUP_KEY)?.memberCount).toBe(5);
+    expect(groups.find((group) => group.name === "Fake Finder")?.memberCount).toBe(2);
   });
 
-  it("surfaces a daemon by name search like any other process", () => {
-    const groups = projectProcessList(makeSnapshot(daemons), "cpu", "fake-sharingd");
-    expect(groups).toHaveLength(1);
-    expect(groups[0].name).toBe("fake-sharingd");
-    // A singleton daemon matches as its own group; the key is its identity key.
-    expect(groups[0].memberCount).toBe(1);
-    expect(groups[0].pid).toBe(400);
-    expect(groups[0].openSelection).toEqual({ kind: "group", key: "pid:400:2" });
+  it("matches a System member as its own row, and the whole group only by its name", () => {
+    const [member] = projectProcessList(makeSnapshot(daemons), "cpu", "fake-sharingd");
+    expect(member).toMatchObject({ name: "fake-sharingd", memberCount: 1 });
+    expect(member.openSelection).toEqual({ kind: "process", pid: 400, startedAtUnixMs: 2 });
+
+    // launchd is the representative, but searching it must not return all of System.
+    expect(projectProcessList(makeSnapshot(daemons), "cpu", "launchd").map((group) => group.name)).toEqual(["launchd"]);
+    expect(projectProcessList(makeSnapshot(daemons), "cpu", "system")[0].key).toBe(SYSTEM_GROUP_KEY);
   });
 });
 
@@ -556,18 +555,16 @@ describe("sampleMembers", () => {
     expect(breakdown?.[0].memory).toBe(10 * MB);
   });
 
-  it("captures only multi-member keys; a singleton daemon gets no breakdown", () => {
+  it("captures group keys, System included, but not a plain singleton", () => {
     const rows = [
       makeRow({ pid: 100, bundlePath: "/Applications/App.app", startedAtUnixMs: 1, cpuPercent: 4 }),
       makeRow({ pid: 200, bundlePath: "/Applications/App.app", startedAtUnixMs: 2, cpuPercent: 3 }),
-      // A lone daemon is a singleton row, so it has no member breakdown (the
-      // detail just shows the row itself) - it is listed, not hidden.
       makeRow({ pid: 1, commandName: "launchd", startedAtUnixMs: 9, executablePath: "/sbin/launchd", cpuPercent: 1 }),
+      makeRow({ pid: 300, commandName: "fake-tool", startedAtUnixMs: 3, cpuPercent: 1 }),
     ];
     const breakdowns = sampleMembers(makeSnapshot(rows));
 
-    expect([...breakdowns.keys()]).toEqual(["app:/Applications/App.app"]);
-    expect(breakdowns.get("pid:1:9")).toBeUndefined();
+    expect([...breakdowns.keys()]).toEqual(["app:/Applications/App.app", SYSTEM_GROUP_KEY]);
   });
 
   it("can selectively sample only tracked app-group breakdowns", () => {

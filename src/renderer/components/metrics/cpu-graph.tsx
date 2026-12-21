@@ -9,7 +9,7 @@ import {
   sampleIndexAtFraction,
   type HistorySample,
 } from "@/domain/sample-history";
-import { AreaLayer, Baseline, ScrubBand } from "@/components/metrics/area-layer";
+import { Baseline, ColumnLayer, ScrubBand } from "@/components/metrics/column-layer";
 
 export type CpuSample = HistorySample;
 
@@ -22,11 +22,11 @@ const FILL_BY_STATE: Record<MetricState, string> = {
 };
 
 const PEAK = 97; // max amplitude; keeps the peak's edge stroke inside the viewBox
-const MIN_AMPLITUDE = 1.5; // floor so a ~0% sample still draws a visible line
+const MIN_AMPLITUDE = 1.5; // floor so a ~0% sample still draws a visible stub
 const AXIS_FLOOR = 20; // smallest y-axis max, so a flat-idle graph is not "maxed"
 const BASELINE_Y = 99.5; // bottom axis, inset so its non-scaling stroke is not clipped by the viewBox edge
 
-/** Area chart of recent CPU usage, in the same style as the network chart. */
+/** Column chart of recent CPU usage, one column per sample. */
 export function CpuGraph({
   history,
   scrubIndex,
@@ -45,7 +45,7 @@ export function CpuGraph({
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const fill = FILL_BY_STATE[state];
-  const { offset, runs } = scalarGraphScale(history, {
+  const { offset, path } = scalarGraphScale(history, {
     axisFloor: AXIS_FLOOR,
     peak: PEAK,
     minAmplitude: MIN_AMPLITUDE,
@@ -79,7 +79,7 @@ export function CpuGraph({
       onClick={onPick ? (event) => onPick(pickIndex(event)) : undefined}
     >
       <Baseline y={BASELINE_Y} offset={offset} />
-      <AreaLayer runs={runs} />
+      <ColumnLayer path={path} />
       {scrubIndex !== null ? <ScrubBand x={offset + scrubIndex} pinned={pinned} /> : null}
     </svg>
   );

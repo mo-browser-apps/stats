@@ -12,10 +12,10 @@ export interface MeterSegment {
 }
 
 /**
- * A composition bar: a rail split into byte-weighted colored segments that sum
- * to `totalBytes`, with a labels-only legend. Hovering a segment (or its
- * legend item) brightens and lifts it, dims the rest, and shows its value in a
- * tooltip centered above the segment.
+ * A gauge rail split into byte-weighted segments that sum to `totalBytes`; a
+ * segment with a transparent fill leaves the track showing, so the filled
+ * length reads as usage. Hovering a segment lifts it, dims the rest, and shows
+ * its label and size in a tooltip centered above it.
  */
 export function SegmentedMeter({
   segments,
@@ -53,75 +53,43 @@ export function SegmentedMeter({
   }, [hovered, segments]);
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="relative">
-        <div ref={barRef} className="flex h-1 w-full items-center gap-1 bg-background" role="group" aria-label={ariaLabel}>
-          {drawable.map((segment) => {
-            const active = hovered === segment.key;
-            return (
-              <button
-                key={segment.key}
-                ref={(element) => {
-                  if (element) segmentRefs.current.set(segment.key, element);
-                  else segmentRefs.current.delete(segment.key);
-                }}
-                type="button"
-                aria-label={`${segment.label}: ${formatBytes(segment.bytes)}`}
-                className={cn(
-                  "h-1 min-w-1.5 cursor-default rounded-full outline-none transition-[opacity,height]",
-                  segment.fillClass,
-                  active ? "h-2 opacity-100" : hovered ? "opacity-50" : "opacity-90",
-                )}
-                style={{ flexGrow: segment.bytes, flexBasis: 0 }}
-                onPointerEnter={() => enter(segment.key)}
-                onPointerLeave={() => leave(segment.key)}
-                onFocus={() => enter(segment.key)}
-                onBlur={() => leave(segment.key)}
-              />
-            );
-          })}
-        </div>
-        {hoveredSegment ? (
-          <MeterTooltip leftPercent={tooltipLeft} className="-top-6">
-            {formatBytes(hoveredSegment.bytes)}
-          </MeterTooltip>
-        ) : null}
+    <div className="relative">
+      <div
+        ref={barRef}
+        className="flex h-1.5 w-full items-center gap-0.5 rounded-full bg-track"
+        role="group"
+        aria-label={ariaLabel}
+      >
+        {drawable.map((segment) => {
+          const active = hovered === segment.key;
+          return (
+            <button
+              key={segment.key}
+              ref={(element) => {
+                if (element) segmentRefs.current.set(segment.key, element);
+                else segmentRefs.current.delete(segment.key);
+              }}
+              type="button"
+              aria-label={`${segment.label}: ${formatBytes(segment.bytes)}`}
+              className={cn(
+                "h-1.5 min-w-1.5 cursor-default rounded-full outline-none transition-[opacity,height]",
+                segment.fillClass,
+                active ? "h-2.5 opacity-100" : hovered ? "opacity-50" : "opacity-90",
+              )}
+              style={{ flexGrow: segment.bytes, flexBasis: 0 }}
+              onPointerEnter={() => enter(segment.key)}
+              onPointerLeave={() => leave(segment.key)}
+              onFocus={() => enter(segment.key)}
+              onBlur={() => leave(segment.key)}
+            />
+          );
+        })}
       </div>
-      <MeterLegend segments={drawable} hovered={hovered} onEnter={enter} onLeave={leave} />
-    </div>
-  );
-}
-
-function MeterLegend({
-  segments,
-  hovered,
-  onEnter,
-  onLeave,
-}: {
-  segments: MeterSegment[];
-  hovered: string | null;
-  onEnter: (key: string) => void;
-  onLeave: (key: string) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between text-[10px] text-muted-foreground/85" aria-hidden="true">
-      {segments.map((segment) => {
-        const active = hovered === segment.key;
-        return (
-          <span
-            key={segment.key}
-            className={cn(
-              "flex shrink-0 cursor-default items-center gap-1.5 whitespace-nowrap outline-none transition-colors",
-              active ? "text-foreground" : hovered ? "text-muted-foreground/55" : "hover:text-foreground/90",
-            )}
-            onPointerEnter={() => onEnter(segment.key)}
-            onPointerLeave={() => onLeave(segment.key)}
-          >
-            <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", segment.fillClass)} />
-            <span>{segment.label}</span>
-          </span>
-        );
-      })}
+      {hoveredSegment ? (
+        <MeterTooltip leftPercent={tooltipLeft} clampPercent={14} className="top-full mt-2">
+          {hoveredSegment.label} {formatBytes(hoveredSegment.bytes)}
+        </MeterTooltip>
+      ) : null}
     </div>
   );
 }

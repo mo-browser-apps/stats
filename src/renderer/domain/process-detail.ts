@@ -12,6 +12,7 @@ import {
   rowNotResponding,
   rowPid,
   rowStartedAt,
+  SYSTEM_GROUP_KEY,
   type IconTable,
   type MemberMetricSample,
   type MetricCell,
@@ -68,6 +69,11 @@ export function memberKey(member: DetailMember): string {
 export interface ProcessDetail {
   /** Group identity key (matches {@link ProcessGroup.key}). */
   key: string;
+  /**
+   * True for the System group: it has no single process behind it, so the view
+   * drops the representative's identity, path, command line, and actions.
+   */
+  system: boolean;
   /** Representative display name (the app name for a group, else the process). */
   name: string;
   pid: number;
@@ -95,9 +101,11 @@ export interface ProcessDetail {
   total: DetailField;
   /** Raw active-metric total for the trend graph. */
   totalValue: number | null;
-  /** Which metric {@link total} reflects, for the "Total CPU"/"Total RAM" label. */
+  /** Which metric {@link total} reflects, for the "Total CPU"/"Total Memory" label. */
   totalSort: SortMode;
   memberCount: number;
+  /** Members whose active metric macOS will not let us read, so {@link total} leaves them out. */
+  unreadableCount: number;
   /**
    * All member rows for the Members section (representative first, then ranked
    * by the active metric). Empty for a single-process detail.
@@ -202,6 +210,13 @@ function detailUser(row: ProcessRow): DetailField {
   return { state: missingState(user?.status) };
 }
 
+/** The members' common user, or "Multiple users" when they differ. */
+function groupUser(members: ProcessRow[]): DetailField {
+  const names = new Set(members.map(detailUser).flatMap((field) => (field.text ? [field.text] : [])));
+  if (names.size > 1) return { state: "ok", text: "Multiple users" };
+  return names.size === 1 ? { state: "ok", text: [...names][0] } : { state: "unavailable" };
+}
+
 /** Projects one process row into a member display item under the active sort. */
 export function buildMember(row: ProcessRow, sort: SortMode, icons: IconTable): DetailMember {
   const cell = rowMetric(row, sort);
@@ -283,8 +298,11 @@ export function buildProcessDetail(group: ProcessGroup, sort: SortMode, icons: I
   // displayed list is ranked.
   const members = group.memberCount > 1 ? rankMembers(group, sort, icons) : [];
 
+  const system = group.key === SYSTEM_GROUP_KEY;
+
   return {
     key: group.key,
+    system,
     name: group.name,
     pid: group.pid,
     iconPngBase64: group.iconPngBase64,
@@ -297,13 +315,14 @@ export function buildProcessDetail(group: ProcessGroup, sort: SortMode, icons: I
     startedAtUnixMs,
     path: detailString(statics?.executablePath),
     commandLine: detailCommandLine(representative),
-    threadCount: sumGroup(group.members, rowThreadCount, (value) => Math.round(value).toString()),
+    threadCount: sumGroup(group.members, rowThreadCount, (value) => Math.round(value).toLocaleString()),
     cpuTime: sumGroup(group.members, rowCpuTime, formatCpuTime),
-    user: detailUser(representative),
+    user: system ? groupUser(group.members) : detailUser(representative),
     total: sumGroup(group.members, read, (value) => formatDetailMetric(value, sort)),
     totalValue: sumGroupValue(group.members, read),
     totalSort: sort,
     memberCount: group.memberCount,
+    unreadableCount: group.members.filter((row) => cellState(read(row)) === "unavailable").length,
     members,
     notResponding: group.notResponding,
   };

@@ -7,7 +7,7 @@ import type { MetricsSnapshot } from "@/gen/metrics";
 import { MetricStatus } from "@/gen/metrics";
 import { isLive, usageState } from "@/domain/metric-view";
 import { HISTORY_CAPACITY, pushSample } from "@/domain/sample-history";
-import { formatPercentParts } from "@/lib/format";
+import { formatPercentParts, UNAVAILABLE_TEXT } from "@/lib/format";
 
 export function CpuRow({ snapshot }: { snapshot: MetricsSnapshot | null }) {
   const [history, setHistory] = useState<CpuSample[]>([]);
@@ -41,7 +41,7 @@ export function CpuRow({ snapshot }: { snapshot: MetricsSnapshot | null }) {
     <div className="flex flex-col gap-2">
       <MetricRowHeader icon={Cpu} label="CPU">
         <ValueUnit
-          value={value?.value ?? "--"}
+          value={value?.value ?? (scrubIndex === null && state === "unavailable" ? UNAVAILABLE_TEXT : "--")}
           unit={value?.unit}
           valueClassName={scrubIndex !== null ? undefined : VALUE_COLOR_BY_STATE[state]}
         />
